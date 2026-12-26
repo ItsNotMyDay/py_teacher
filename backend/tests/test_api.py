@@ -17,7 +17,7 @@ def test_seeded_dashboard_has_a_curriculum():
 def test_lesson_api_does_not_disclose_reference_before_submission():
     with TestClient(app) as client:
         dashboard = client.get("/api/dashboard").json()
-        lesson_id = dashboard["recommendation"]["id"]
+        lesson_id = dashboard["courses"][0]["topics"][0]["lessons"][0]["id"]
         response = client.get("/api/lessons/" + str(lesson_id))
 
     assert response.status_code == 200
