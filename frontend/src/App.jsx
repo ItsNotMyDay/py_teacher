@@ -3,12 +3,13 @@ import {
   Activity, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2,
   ChevronDown, ChevronRight, Circle, Clock3, Code2, Compass, Flame,
   GraduationCap, LayoutDashboard, LoaderCircle, LockKeyhole, Play,
-  RefreshCw, Sparkles, TerminalSquare, Trophy
+  RefreshCw, Sparkles, TerminalSquare, Trophy, ShieldCheck
 } from "lucide-react";
 import { Link, NavLink, Outlet, Route, Routes, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { api } from "./api";
 import CodeEditor from "./components/CodeEditor";
+import { AdminLoginPage, default as AdminConsoleGate } from "./AdminConsole";
 
 const COURSE_SLUG = "python-foundations";
 
@@ -54,6 +55,9 @@ function Sidebar() {
         </NavLink>
         <NavLink to={"/course/" + COURSE_SLUG} className={({ isActive }) => "side-link" + (isActive ? " active" : "")}>
           <BookOpen size={18} /> <span>Учебная программа</span>
+        </NavLink>
+        <NavLink to="/admin" className={({ isActive }) => "side-link" + (isActive ? " active" : "")}>
+          <ShieldCheck size={18} /> <span>Админ-панель</span>
         </NavLink>
       </nav>
       <div className="side-divider" />
@@ -416,6 +420,8 @@ function LessonPage() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/admin" element={<AdminConsoleGate />} />
       <Route element={<AppLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/course/:slug" element={<CoursePage />} />
