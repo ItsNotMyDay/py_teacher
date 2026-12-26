@@ -1,0 +1,84 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: \${POSTGRES_DB:-py_teacher}
+      POSTGRES_USER: \${POSTGRES_USER:-py_teacher}
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:-change-me-before-deploy}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \${POSTGRES_USER:-py_teacher} -d \${POSTGRES_DB:-py_teacher}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [database]
+
+  runner-image:
+    build:
+      context: ./sandbox/runner
+    image: \${RUNNER_IMAGE:-pyteacher-python-runner:latest}
+    entrypoint: ["python"]
+    command: ["--version"]
+    restart: "no"
+
+  sandbox:
+    build:
+      context: ./sandbox
+    environment:
+      RUNNER_IMAGE: \${RUNNER_IMAGE:-pyteacher-python-runner:latest}
+      RUNNER_HOST_WORKSPACE: /workspace
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./sandbox/workspace:/workspace
+    depends_on:
+      runner-image:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2).read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [application]
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: \${DATABASE_URL:-postgresql+psycopg://py_teacher:change-me-before-deploy@db:5432/py_teacher}
+      SANDBOX_URL: http://sandbox:8090/execute
+      DEMO_USER_NAME: Ученик
+    depends_on:
+      db:
+        condition: service_healthy
+      sandbox:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [application, database]
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "\${WEB_PORT:-8085}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [application]
+
+volumes:
+  postgres_data:
+
+networks:
+  application:
+    internal: true
+  database:
+    internal: true
