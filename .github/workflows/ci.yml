@@ -18,6 +18,8 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
         working-directory: backend
+      - run: alembic upgrade head
+        working-directory: backend
       - run: python -m pytest -q
         working-directory: backend
 
@@ -32,3 +34,13 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker build -t pyteacher-backend ./backend
+      - run: docker build -t pyteacher-sandbox ./sandbox
+      - run: docker build -t pyteacher-runner ./sandbox/runner
+      - run: docker build -t pyteacher-frontend ./frontend
