@@ -26,9 +26,6 @@ def upgrade():
         "exercises",
         sa.Column("task_type", sa.String(length=24), nullable=False, server_default="code"),
     )
-    op.alter_column("users", "role", server_default=None)
-    op.alter_column("users", "is_active", server_default=None)
-    op.alter_column("exercises", "task_type", server_default=None)
 
 
 def downgrade():

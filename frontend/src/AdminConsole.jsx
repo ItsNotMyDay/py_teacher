@@ -323,6 +323,7 @@ function AdminConsole({ token, user, onLogout }) {
     try {
       await adminRequest("/admin/exercises/" + exerciseId, token, { method: "DELETE" });
       await refreshContent(activeCourseId);
+      setSelection((current) => ({ ...current, revision: (current.revision || 0) + 1 }));
       notify("Задание удалено");
     } catch (err) {
       setError(err.message);
@@ -413,9 +414,9 @@ function AdminConsole({ token, user, onLogout }) {
             )}
           </aside>
           <div className="admin-editor-area">
-            {selection.type === "course" && <CourseEditor key={"course-" + (selection.id || "new")} course={selection.id ? courseDetail : null} create={!!selection.create} onSave={saveCourse} onDelete={selection.id ? removeSelected : null} />}
+            {selection.type === "course" && <CourseEditor key={"course-" + (selection.id || "new") + "-" + (courseDetail?.id || "none")} course={selection.id ? courseDetail : null} create={!!selection.create} onSave={saveCourse} onDelete={selection.id ? removeSelected : null} />}
             {selection.type === "topic" && <TopicEditor key={"topic-" + (selection.id || "new") + "-" + (selection.parentId || "root")} topic={selectedTopic} create={!!selection.create} parentId={selection.parentId ?? selectedTopic?.parent_id ?? null} flatTopics={topicsFlat} onSave={saveTopic} onDelete={selection.id ? removeSelected : null} />}
-            {selection.type === "lesson" && <LessonEditor key={"lesson-" + (selection.id || "new")} lesson={selectedLesson} create={!!selection.create} onSaveLesson={saveLesson} onSaveExercise={saveExercise} onDeleteLesson={selection.id ? removeSelected : null} onDeleteExercise={removeExercise} />}
+            {selection.type === "lesson" && <LessonEditor key={"lesson-" + (selection.id || "new") + "-" + (selection.revision || 0)} lesson={selectedLesson} create={!!selection.create} onSaveLesson={saveLesson} onSaveExercise={saveExercise} onDeleteLesson={selection.id ? removeSelected : null} onDeleteExercise={removeExercise} />}
           </div>
         </section>
       )}
