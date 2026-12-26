@@ -57,6 +57,7 @@ jobs:
       - name: Start the full stack
         run: docker compose up -d --build
       - name: Smoke-test admin login and isolated code execution
+        timeout-minutes: 4
         run: |
           python - <<'PY'
           import json
@@ -78,22 +79,29 @@ jobs:
               except HTTPError as error:
                   return error.code, json.loads(error.read() or b"{}")
 
-          for attempt in range(90):
+          for attempt in range(30):
               try:
-                  status, _ = request("/api/health")
+                  status, payload = request("/api/health")
                   if status == 200:
+                      print("Frontend -> backend health route is reachable.", flush=True)
                       break
-              except (URLError, TimeoutError, ValueError):
-                  pass
+                  if status not in (502, 503, 504):
+                      raise SystemExit(f"Unexpected health response: {status} {payload}")
+                  print(f"Waiting for backend proxy: HTTP {status}", flush=True)
+              except (URLError, TimeoutError, ValueError) as error:
+                  if attempt % 5 == 0:
+                      print(f"Waiting for frontend port: {error}", flush=True)
               time.sleep(2)
           else:
-              raise SystemExit("PyTeacher did not become healthy in time")
+              raise SystemExit("PyTeacher health route did not become reachable in 60 seconds")
 
           with urlopen(base + "/admin/login", timeout=10) as page:
               assert page.status == 200
+          print("Admin login page is reachable.", flush=True)
 
           status, unauthenticated = request("/api/admin/overview")
           assert status == 401, (status, unauthenticated)
+          print("Admin API correctly rejects anonymous requests.", flush=True)
 
           status, login = request(
               "/api/auth/login",
@@ -104,15 +112,18 @@ jobs:
           )
           assert status == 200, (status, login)
           token = login["access_token"]
+          print("Administrator authentication succeeded.", flush=True)
 
           status, overview = request("/api/admin/overview", token=token)
           assert status == 200 and overview["stats"]["lessons"] == 8, (status, overview)
+          print("Admin overview returned the seeded curriculum.", flush=True)
 
           status, dashboard = request("/api/dashboard")
           assert status == 200, dashboard
           first_lesson = dashboard["courses"][0]["topics"][0]["lessons"][0]
           status, lesson = request("/api/lessons/" + str(first_lesson["id"]))
           assert status == 200 and lesson["exercise"], (status, lesson)
+          print("Learner lesson is available.", flush=True)
 
           exercise_id = lesson["exercise"]["id"]
           status, result = request(
@@ -120,8 +131,11 @@ jobs:
               {"code": "print('Hello, Python!')"},
           )
           assert status == 200 and result["passed"], (status, result)
-          print("Admin authentication, admin overview and sandbox execution passed.")
+          print("Admin authentication, admin overview and sandbox execution passed.", flush=True)
           PY
+      - name: Dump stack logs on failure
+        if: failure()
+        run: docker compose logs --no-color db backend sandbox frontend
       - name: Stop the full stack
         if: always()
         run: docker compose down -v
