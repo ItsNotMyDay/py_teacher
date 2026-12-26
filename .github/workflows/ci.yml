@@ -54,3 +54,74 @@ jobs:
       - run: docker build -t pyteacher-sandbox ./sandbox
       - run: docker build -t pyteacher-runner ./sandbox/runner
       - run: docker build -t pyteacher-frontend ./frontend
+      - name: Start the full stack
+        run: docker compose up -d --build
+      - name: Smoke-test admin login and isolated code execution
+        run: |
+          python - <<'PY'
+          import json
+          import time
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          base = "http://127.0.0.1:8085"
+
+          def request(path, payload=None, token=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              headers = {"Content-Type": "application/json"}
+              if token:
+                  headers["Authorization"] = "Bearer " + token
+              req = Request(base + path, data=data, headers=headers)
+              try:
+                  with urlopen(req, timeout=10) as response:
+                      return response.status, json.loads(response.read() or b"{}")
+              except HTTPError as error:
+                  return error.code, json.loads(error.read() or b"{}")
+
+          for attempt in range(90):
+              try:
+                  status, _ = request("/api/health")
+                  if status == 200:
+                      break
+              except (URLError, TimeoutError, ValueError):
+                  pass
+              time.sleep(2)
+          else:
+              raise SystemExit("PyTeacher did not become healthy in time")
+
+          status, page = request("/admin/login")
+          assert status == 200, (status, page)
+
+          status, unauthenticated = request("/api/admin/overview")
+          assert status == 401, (status, unauthenticated)
+
+          status, login = request(
+              "/api/auth/login",
+              {
+                  "username": "ci-admin",
+                  "password": "ci-password-at-least-12-characters",
+              },
+          )
+          assert status == 200, (status, login)
+          token = login["access_token"]
+
+          status, overview = request("/api/admin/overview", token=token)
+          assert status == 200 and overview["stats"]["lessons"] == 8, (status, overview)
+
+          status, dashboard = request("/api/dashboard")
+          assert status == 200, dashboard
+          first_lesson = dashboard["courses"][0]["topics"][0]["lessons"][0]
+          status, lesson = request("/api/lessons/" + str(first_lesson["id"]))
+          assert status == 200 and lesson["exercise"], (status, lesson)
+
+          exercise_id = lesson["exercise"]["id"]
+          status, result = request(
+              "/api/exercises/" + str(exercise_id) + "/submit",
+              {"code": "print('Hello, Python!')"},
+          )
+          assert status == 200 and result["passed"], (status, result)
+          print("Admin authentication, admin overview and sandbox execution passed.")
+          PY
+      - name: Stop the full stack
+        if: always()
+        run: docker compose down -v
