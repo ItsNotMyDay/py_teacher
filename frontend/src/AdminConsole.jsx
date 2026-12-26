@@ -299,10 +299,13 @@ function AdminConsole({ token, user, onLogout }) {
     try {
       await adminRequest(paths[selection.type], token, { method: "DELETE" });
       if (selection.type === "course") {
-        setActiveCourseId(null);
-        setCourseDetail(null);
-        setSelection({ type: "course", id: null, create: true });
-        await loadCourses(null);
+        const remainingCourses = await adminRequest("/admin/courses", token);
+        setCourses(remainingCourses);
+        const nextCourseId = remainingCourses[0]?.id ?? null;
+        setActiveCourseId(nextCourseId);
+        setSelection({ type: "course", id: nextCourseId, create: !nextCourseId });
+        await loadCourse(nextCourseId);
+        await loadOverview();
       } else {
         const deletedLessonId = selection.id;
         await refreshContent(activeCourseId);
@@ -538,6 +541,7 @@ function LessonEditor({ lesson, create, onSaveLesson, onSaveExercise, onDeleteLe
           <Field label="Тип задания"><select className="admin-select" value={exerciseForm.task_type} onChange={(e) => exerciseChange("task_type", e.target.value)}><option value="code">Code</option><option value="debug">Debug</option><option value="pytest">Pytest</option></select></Field>
           <Field label="Уровень"><select className="admin-select" value={exerciseForm.level} onChange={(e) => exerciseChange("level", e.target.value)}>{["Intern", "Junior", "Middle", "Senior", "Midl"].map((item) => <option key={item}>{item}</option>)}</select></Field>
           <Field label="Таймаут, секунд"><TextInput type="number" min="1" max="10" value={exerciseForm.timeout_seconds} onChange={(e) => exerciseChange("timeout_seconds", e.target.value)} /></Field>
+          {exerciseForm.task_type === "pytest" && <Notice tone="info">В текущем MVP тип Pytest сохраняется как метаданные. Автоматический запуск тестовых наборов будет добавлен отдельно; сейчас runner проверяет stdout.</Notice>}
           <Field label="Условие задания" className="full"><TextArea rows={4} value={exerciseForm.instructions} onChange={(e) => exerciseChange("instructions", e.target.value)} placeholder="Подробное условие для ученика…" required /></Field>
           <Field label="Стартовый код" className="full"><TextArea className="code-source" rows={7} spellCheck={false} value={exerciseForm.starter_code} onChange={(e) => exerciseChange("starter_code", e.target.value)} placeholder="# Начальный код для ученика" /></Field>
           <Field label="Эталонное решение" className="full"><TextArea className="code-source" rows={8} spellCheck={false} value={exerciseForm.reference_code} onChange={(e) => exerciseChange("reference_code", e.target.value)} placeholder="Код идеального решения…" /></Field>
