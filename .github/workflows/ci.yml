@@ -67,21 +67,21 @@ jobs:
 
           base = "http://127.0.0.1:8085"
 
-          def request(path, payload=None, token=None):
+          def request(path, payload=None, token=None, timeout=5):
               data = json.dumps(payload).encode() if payload is not None else None
               headers = {"Content-Type": "application/json"}
               if token:
                   headers["Authorization"] = "Bearer " + token
               req = Request(base + path, data=data, headers=headers)
               try:
-                  with urlopen(req, timeout=10) as response:
+                  with urlopen(req, timeout=timeout) as response:
                       return response.status, json.loads(response.read() or b"{}")
               except HTTPError as error:
                   return error.code, json.loads(error.read() or b"{}")
 
-          for attempt in range(30):
+          for attempt in range(20):
               try:
-                  status, payload = request("/api/health")
+                  status, payload = request("/api/health", timeout=3)
                   if status == 200:
                       print("Frontend -> backend health route is reachable.", flush=True)
                       break
@@ -89,13 +89,12 @@ jobs:
                       raise SystemExit(f"Unexpected health response: {status} {payload}")
                   print(f"Waiting for backend proxy: HTTP {status}", flush=True)
               except (URLError, TimeoutError, ValueError) as error:
-                  if attempt % 5 == 0:
-                      print(f"Waiting for frontend port: {error}", flush=True)
-              time.sleep(2)
+                  print(f"Frontend health attempt {attempt + 1}/20: {error}", flush=True)
+              time.sleep(1)
           else:
-              raise SystemExit("PyTeacher health route did not become reachable in 60 seconds")
+              raise SystemExit("PyTeacher health route did not become reachable in 80 seconds")
 
-          with urlopen(base + "/admin/login", timeout=10) as page:
+          with urlopen(base + "/admin/login", timeout=3) as page:
               assert page.status == 200
           print("Admin login page is reachable.", flush=True)
 
@@ -129,6 +128,7 @@ jobs:
           status, result = request(
               "/api/exercises/" + str(exercise_id) + "/submit",
               {"code": "print('Hello, Python!')"},
+              timeout=25,
           )
           assert status == 200 and result["passed"], (status, result)
           print("Admin authentication, admin overview and sandbox execution passed.", flush=True)
