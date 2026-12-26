@@ -9,6 +9,10 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    env:
+      ADMIN_USERNAME: ci-admin
+      ADMIN_PASSWORD: ci-password-at-least-12-characters
+      JWT_SECRET_KEY: ci-jwt-secret-key-at-least-32-characters
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,6 +41,12 @@ jobs:
 
   containers:
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-postgres-password
+      DATABASE_URL: postgresql+psycopg://py_teacher:ci-postgres-password@db:5432/py_teacher
+      JWT_SECRET_KEY: ci-jwt-secret-key-at-least-32-characters
+      ADMIN_USERNAME: ci-admin
+      ADMIN_PASSWORD: ci-password-at-least-12-characters
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet

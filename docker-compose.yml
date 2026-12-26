@@ -1,15 +1,14 @@
-
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-py_teacher}
-      POSTGRES_USER: ${POSTGRES_USER:-py_teacher}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-before-deploy}
+      POSTGRES_DB: \${POSTGRES_DB:-py_teacher}
+      POSTGRES_USER: \${POSTGRES_USER:-py_teacher}
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-py_teacher} -d ${POSTGRES_DB:-py_teacher}"]
+      test: ["CMD-SHELL", "pg_isready -U \${POSTGRES_USER:-py_teacher} -d \${POSTGRES_DB:-py_teacher}"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -19,7 +18,7 @@ services:
   runner-image:
     build:
       context: ./sandbox/runner
-    image: ${RUNNER_IMAGE:-pyteacher-python-runner:latest}
+    image: \${RUNNER_IMAGE:-pyteacher-python-runner:latest}
     entrypoint: ["python"]
     command: ["--version"]
     restart: "no"
@@ -28,8 +27,8 @@ services:
     build:
       context: ./sandbox
     environment:
-      RUNNER_IMAGE: ${RUNNER_IMAGE:-pyteacher-python-runner:latest}
-      RUNNER_HOST_WORKSPACE: ${COMPOSE_PROJECT_DIR}/sandbox/workspace
+      RUNNER_IMAGE: \${RUNNER_IMAGE:-pyteacher-python-runner:latest}
+      RUNNER_HOST_WORKSPACE: \${COMPOSE_PROJECT_DIR}/sandbox/workspace
       SANDBOX_WORKSPACE: /workspace
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -49,9 +48,12 @@ services:
     build:
       context: ./backend
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://py_teacher:change-me-before-deploy@db:5432/py_teacher}
+      DATABASE_URL: \${DATABASE_URL:?Set DATABASE_URL in .env}
       SANDBOX_URL: http://sandbox:8090/execute
       DEMO_USER_NAME: Ученик
+      JWT_SECRET_KEY: \${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      ADMIN_USERNAME: \${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: \${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
@@ -69,7 +71,7 @@ services:
     build:
       context: ./frontend
     ports:
-      - "${WEB_PORT:-8085}:80"
+      - "\${WEB_PORT:-8085}:80"
     depends_on:
       backend:
         condition: service_healthy
