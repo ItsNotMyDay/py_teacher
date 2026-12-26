@@ -9,6 +9,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     display_name: Mapped[str] = mapped_column(String(128))
+    role: Mapped[str] = mapped_column(String(24), default="learner")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -58,6 +60,7 @@ class Exercise(Base):
     title: Mapped[str] = mapped_column(String(180))
     instructions: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(String(32), default="preset")
+    task_type: Mapped[str] = mapped_column(String(24), default="code")
     level: Mapped[str] = mapped_column(String(32), default="Intern")
     starter_code: Mapped[str] = mapped_column(Text, default="")
     reference_code: Mapped[str] = mapped_column(Text)
