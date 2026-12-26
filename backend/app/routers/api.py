@@ -261,6 +261,11 @@ def submit_exercise(
     exercise = db.get(Exercise, exercise_id)
     if exercise is None or not exercise.is_active:
         raise HTTPException(status_code=404, detail="Задание не найдено или отключено")
+    if exercise.kind == "ai_challenge":
+        raise HTTPException(
+            status_code=501,
+            detail="AI-Challenge сохранён, но LLM-проверка будет подключена на следующем этапе.",
+        )
 
     try:
         response = httpx.post(
