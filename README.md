@@ -25,7 +25,7 @@
 
 - frontend/ — React, Vite, React Router, Monaco Editor и React Markdown; production отдаётся Nginx.
 - backend/ — FastAPI, SQLAlchemy, PostgreSQL, Alembic, JWT и Argon2.
-- sandbox/ — внутренний API, создающий одноразовые контейнеры для исполнения кода.
+- sandbox/ — внутренний API, создающий одноразовые контейнеры для исполнения кода. Сервис подключён только к внутренней сети; frontend имеет отдельную edge-сеть для публикации HTTP-порта, а backend остаётся недоступным напрямую с хоста.
 - sandbox/runner/ — минимальный образ Python 3.12 без сети.
 
 Поток проверки: браузер → FastAPI → Sandbox API → одноразовый runner-контейнер. Backend не подключён к Docker socket. Runner запускается без сети, read-only, с непривилегированным UID, сброшенными capabilities, запретом повышения привилегий и лимитами ресурсов.

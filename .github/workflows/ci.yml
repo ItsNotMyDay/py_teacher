@@ -55,7 +55,10 @@ jobs:
       - run: docker build -t pyteacher-runner ./sandbox/runner
       - run: docker build -t pyteacher-frontend ./frontend
       - name: Start the full stack
-        run: docker compose up -d --build
+        run: |
+          docker compose up -d --build
+          docker compose ps -a
+          docker compose port frontend 80
       - name: Smoke-test admin login and isolated code execution
         timeout-minutes: 4
         run: |
@@ -79,7 +82,7 @@ jobs:
               except HTTPError as error:
                   return error.code, json.loads(error.read() or b"{}")
 
-          for attempt in range(20):
+          for attempt in range(30):
               try:
                   status, payload = request("/api/health", timeout=3)
                   if status == 200:

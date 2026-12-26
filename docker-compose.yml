@@ -28,7 +28,7 @@ services:
       context: ./sandbox
     environment:
       RUNNER_IMAGE: ${RUNNER_IMAGE:-pyteacher-python-runner:latest}
-      RUNNER_HOST_WORKSPACE: ${COMPOSE_PROJECT_DIR}/sandbox/workspace
+      RUNNER_HOST_WORKSPACE: ${PWD}/sandbox/workspace
       SANDBOX_WORKSPACE: /workspace
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -76,7 +76,7 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
-    networks: [application]
+    networks: [application, edge]
 
 volumes:
   postgres_data:
@@ -86,3 +86,5 @@ networks:
     internal: true
   database:
     internal: true
+  edge:
+    driver: bridge

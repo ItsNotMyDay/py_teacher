@@ -31,6 +31,8 @@ def health():
         raise HTTPException(status_code=503, detail="Docker runtime is unavailable") from exc
     if not HOST_WORKSPACE.is_absolute():
         raise HTTPException(status_code=503, detail="Host workspace path is not configured")
+    if not WORKSPACE.is_dir() or not os.access(WORKSPACE, os.W_OK):
+        raise HTTPException(status_code=503, detail="Sandbox workspace is not mounted or writable")
     return {"status": "ok"}
 
 
