@@ -183,3 +183,50 @@
 .admin-exercise-state { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 7px; color: #777f8d; background: #f6f8fa; font-size: 9px; }
 .admin-exercise-state button { margin-left: auto; border: 0; color: #b36e68; background: transparent; font-size: 8px; }
 .exercise-editor-form > .admin-notice { grid-column: 1 / -1; margin: 0; }
+
+
+@media (max-width: 1120px) {
+  .admin-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-overview-grid { grid-template-columns: 1fr; }
+  .admin-pass-card { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 22px; }
+  .admin-pass-card .admin-card-heading { grid-column: 1 / -1; }
+  .admin-pass-rate { margin: 8px 0; }
+  .admin-pass-bar { grid-column: 1 / -1; }
+  .admin-pass-card > p { grid-column: 1 / -1; }
+  .admin-pass-card > .admin-button { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 820px) {
+  .admin-content-layout { grid-template-columns: 1fr; }
+  .admin-content-sidebar { max-height: 430px; overflow-y: auto; }
+  .admin-tree { max-height: 310px; overflow-y: auto; }
+  .admin-top-heading { align-items: flex-start; }
+}
+@media (max-width: 600px) {
+  .admin-login-card { padding: 26px 21px 22px; }
+  .admin-login-brand { margin-bottom: 28px; }
+  .admin-top-heading { flex-direction: column; }
+  .admin-top-heading h1 { font-size: 25px; }
+  .admin-session { align-self: stretch; }
+  .admin-nav { overflow-x: auto; }
+  .admin-nav button, .admin-nav a { white-space: nowrap; padding: 0 10px; }
+  .admin-nav a { margin-left: 0; }
+  .admin-stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .admin-stat-card { min-height: 101px; padding: 11px; grid-template-columns: 31px 1fr; column-gap: 8px; }
+  .admin-stat-icon { width: 30px; height: 30px; }
+  .admin-stat-card > strong { font-size: 19px; }
+  .admin-editor-card { padding: 14px; }
+  .admin-editor-title { align-items: flex-start; flex-wrap: wrap; }
+  .admin-editor-title > div:nth-child(2) { flex: 1; }
+  .admin-delete-button { margin-left: 49px; }
+  .admin-form-grid { grid-template-columns: 1fr; gap: 13px; }
+  .admin-field.full, .full { grid-column: auto; }
+  .admin-form-actions.full, .admin-markdown-toolbar.full { grid-column: auto; }
+  .admin-markdown-toolbar { align-items: flex-start; flex-direction: column; }
+  .admin-markdown-toolbar > div:first-child { flex-wrap: wrap; }
+  .admin-editor-tabs { overflow-x: auto; }
+  .admin-editor-tabs button { white-space: nowrap; }
+  .admin-pass-card { display: block; }
+  .admin-pass-rate { margin: 20px 0 12px; }
+  .admin-pass-card > p { margin: 13px 0; }
+  .admin-table { min-width: 530px; }
+}
